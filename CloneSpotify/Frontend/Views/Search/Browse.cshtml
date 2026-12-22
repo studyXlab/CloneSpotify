@@ -1,0 +1,65 @@
+﻿@using System.Text.Json
+@model CloneSpotify.ViewModels.BrowseViewModel
+@{
+    ViewData["Title"] = "Browse";
+}
+
+<div class="min-h-full bg-[#121212] px-6 pt-6 pb-10 space-y-10">
+
+    <section>
+        <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight mb-5">Browse all</h1>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+            @foreach (var cat in Model.Categories)
+            {
+                <a href="/Search/Category/@cat.Slug"
+                   style="background-color: @cat.ColorHex;"
+                   class="group relative h-44 rounded-lg p-4 overflow-hidden shadow-lg hover:brightness-110 transition block">
+                    <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight max-w-[75%] break-words">
+                        @cat.Title
+                    </h2>
+                    @if (!string.IsNullOrWhiteSpace(cat.CoverUrl))
+                    {
+                        <img src="@cat.CoverUrl"
+                             alt="@cat.Title"
+                             class="w-24 h-24 sm:w-28 sm:h-28 rounded-md object-cover shadow-2xl absolute -right-3 -bottom-2 rotate-[25deg] group-hover:scale-105 transition duration-300" />
+                    }
+                </a>
+            }
+        </div>
+    </section>
+
+    @if (Model.FeaturedPlaylists.Any())
+    {
+        <section>
+            <h2 class="text-xl font-bold text-white mb-4">Featured playlists</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                @foreach (var pl in Model.FeaturedPlaylists)
+                {
+                    var firstJson = pl.FirstTrack != null ? JsonSerializer.Serialize(pl.FirstTrack) : "";
+                    <div class="group p-3 rounded-lg bg-[#181818] hover:bg-[#282828] transition relative">
+                        <a href="/Media/Playlist/@pl.Id" aria-label="@pl.Title" class="absolute inset-0 z-10"></a>
+                        <div class="relative aspect-square rounded-md overflow-hidden mb-3 bg-[#282828] shadow">
+                            <img src="@pl.CoverUrl" alt="@pl.Title" class="w-full h-full object-cover" />
+                            @if (!string.IsNullOrEmpty(firstJson))
+                            {
+                                <button type="button"
+                                        data-track="@firstJson"
+                                    @@click.stop="playTrack(JSON.parse($el.dataset.track))"
+                                        class="relative z-20 w-10 h-10 rounded-full bg-[#1ED760] text-black flex items-center justify-center shadow-xl float-right -mt-12 mr-2 opacity-0 group-hover:opacity-100 transition">
+                                    <svg class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 16 16">
+                                        <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                                    </svg>
+                                </button>
+                            }
+                        </div>
+                        <p class="text-sm font-bold text-white truncate">@pl.Title</p>
+                        <p class="text-xs text-[#B3B3B3] mt-1 line-clamp-2">@pl.Description</p>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <partial name="_WebPlayerFooter" />
+</div>

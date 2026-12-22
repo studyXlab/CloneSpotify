@@ -1,0 +1,95 @@
+﻿@using System.Text.Json
+@model CloneSpotify.ViewModels.SearchAutocompleteViewModel
+
+@if (!string.IsNullOrWhiteSpace(Model.Query))
+{
+    var hasAny = Model.Tracks.Any() || Model.Artists.Any() || Model.Albums.Any() || Model.Playlists.Any();
+
+    <div class="w-full bg-[#282828] border border-white/10 rounded-xl shadow-2xl p-4 text-white space-y-4">
+        @if (!hasAny)
+        {
+            <div class="py-4 text-center">
+                <p class="text-sm font-bold text-white">No results found for "@Model.Query"</p>
+                <p class="text-xs text-[#B3B3B3] mt-1">Please make sure your words are spelled correctly, or use fewer or different keywords.</p>
+            </div>
+        }
+        else
+        {
+            @if (Model.Artists.Any())
+            {
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#B3B3B3] px-2 mb-1.5">Artists</p>
+                    <div class="space-y-1">
+                        @foreach (var artist in Model.Artists)
+                        {
+                            <a href="/Media/Artist/@artist.Id"
+                               class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/10 transition">
+                                <img src="@artist.AvatarUrl" alt="@artist.Name" class="w-10 h-10 rounded-full object-cover bg-[#181818] shrink-0" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-white truncate">@artist.Name</p>
+                                    <p class="text-xs text-[#B3B3B3]">Artist</p>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Model.Tracks.Any())
+            {
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#B3B3B3] px-2 mb-1.5">Songs</p>
+                    <div class="space-y-1">
+                        @foreach (var track in Model.Tracks)
+                        {
+                            var trackJson = JsonSerializer.Serialize(track);
+                            var mins = track.Duration / 60;
+                            var secs = track.Duration % 60;
+                            var durationText = $"{mins}:{(secs < 10 ? "0" + secs : secs.ToString())}";
+
+                            <div data-track="@trackJson"
+                                @@click="playTrack(JSON.parse($el.dataset.track))"
+                                 class="group flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-white/10 transition cursor-pointer">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img src="@track.CoverUrl" alt="@track.Title" class="w-10 h-10 rounded object-cover bg-[#181818] shrink-0" />
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-semibold text-white truncate">@track.Title</p>
+                                        <p class="text-xs text-[#B3B3B3] truncate">Song • @track.Artist</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs text-[#B3B3B3] tabular-nums shrink-0">@durationText</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (Model.Albums.Any())
+            {
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#B3B3B3] px-2 mb-1.5">Albums</p>
+                    <div class="space-y-1">
+                        @foreach (var album in Model.Albums)
+                        {
+                            <a href="/Media/Album/@album.Id"
+                               class="flex items-center gap-3 p-2 rounded-lg hover:bg-white/10 transition">
+                                <img src="@album.CoverUrl" alt="@album.Title" class="w-10 h-10 rounded object-cover bg-[#181818] shrink-0" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-white truncate">@album.Title</p>
+                                    <p class="text-xs text-[#B3B3B3] truncate">@album.AlbumType • @album.ArtistName</p>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="pt-2 border-t border-white/10">
+                <a href="/Search?q=@Uri.EscapeDataString(Model.Query)"
+                   class="block w-full text-center py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition">
+                    See all results for "@Model.Query"
+                </a>
+            </div>
+        }
+    </div>
+}

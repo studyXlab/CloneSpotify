@@ -1,0 +1,414 @@
+﻿@using System.Text.Json
+@model CloneSpotify.ViewModels.SearchIndexViewModel
+@{
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Query) ? "Search" : $"Search - {Model.Query}";
+    var allTracksJson = JsonSerializer.Serialize(Model.Tracks);
+}
+
+<div class="min-h-full bg-[#121212] px-6 pt-5 pb-10">
+
+    <div class="max-w-xl mb-6">
+        <form method="get" action="/Search" class="relative flex items-center">
+            <span class="absolute left-3.5 text-[#B3B3B3] pointer-events-none">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16">
+                    <path d="M7 1.75a5.25 5.25 0 1 0 0 10.5 5.25 5.25 0 0 0 0-10.5zM.25 7a6.75 6.75 0 1 1 12.096 4.12l3.184 3.185a.75.75 0 1 1-1.06 1.06L11.304 12.2A6.75 6.75 0 0 1 .25 7z" />
+                </svg>
+            </span>
+            <input type="text"
+                   name="q"
+                   value="@Model.Query"
+                   placeholder="What do you want to play?"
+                   autocomplete="off"
+                   class="w-full pl-10 pr-24 py-2.5 rounded-full bg-[#242424] hover:bg-[#2A2A2A] border border-transparent focus:border-white focus:outline-none text-sm text-white placeholder-[#B3B3B3] transition" />
+            @if (!string.IsNullOrWhiteSpace(Model.Query))
+            {
+                <a href="/Search"
+                   class="absolute right-16 text-xs text-[#B3B3B3] hover:text-white px-2 py-1">
+                    Clear
+                </a>
+            }
+            <button type="submit"
+                    class="absolute right-1.5 px-3.5 py-1.5 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] text-black text-xs font-bold transition">
+                Go
+            </button>
+        </form>
+    </div>
+
+    @if (string.IsNullOrWhiteSpace(Model.Query))
+    {
+        <div class="space-y-6">
+            <div class="flex items-center justify-between">
+                <h1 class="text-2xl font-bold text-white">Browse all</h1>
+                <a href="/Search/Browse" class="text-xs font-bold text-[#B3B3B3] hover:underline">Open full catalog</a>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+                @foreach (var cat in Model.BrowseCategories)
+                {
+                    <a href="/Search/Category/@cat.Slug"
+                       style="background-color: @cat.ColorHex;"
+                       class="group relative h-44 rounded-lg p-4 overflow-hidden shadow-lg hover:brightness-110 transition block">
+                        <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight max-w-[75%] break-words">
+                            @cat.Title
+                        </h2>
+                        @if (!string.IsNullOrWhiteSpace(cat.CoverUrl))
+                        {
+                            <img src="@cat.CoverUrl"
+                                 alt="@cat.Title"
+                                 class="w-24 h-24 sm:w-28 sm:h-28 rounded-md object-cover shadow-2xl absolute -right-3 -bottom-2 rotate-[25deg] group-hover:scale-105 transition duration-300" />
+                        }
+                    </a>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        var encodedQuery = Uri.EscapeDataString(Model.Query);
+        var hasAnyResults = Model.Tracks.Any() || Model.Artists.Any() || Model.Albums.Any() || Model.Playlists.Any();
+
+        <div class="flex flex-wrap items-center gap-2 mb-6">
+            <a href="/Search?q=@encodedQuery&type=all"
+               class="@(Model.ActiveFilter == "all" ? "px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold transition" : "px-3.5 py-1.5 rounded-full bg-[#2A2A2A] hover:bg-[#333333] text-white text-xs font-semibold transition")">
+                All
+            </a>
+            <a href="/Search?q=@encodedQuery&type=songs"
+               class="@(Model.ActiveFilter == "songs" ? "px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold transition" : "px-3.5 py-1.5 rounded-full bg-[#2A2A2A] hover:bg-[#333333] text-white text-xs font-semibold transition")">
+                Songs
+            </a>
+            <a href="/Search?q=@encodedQuery&type=artists"
+               class="@(Model.ActiveFilter == "artists" ? "px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold transition" : "px-3.5 py-1.5 rounded-full bg-[#2A2A2A] hover:bg-[#333333] text-white text-xs font-semibold transition")">
+                Artists
+            </a>
+            <a href="/Search?q=@encodedQuery&type=albums"
+               class="@(Model.ActiveFilter == "albums" ? "px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold transition" : "px-3.5 py-1.5 rounded-full bg-[#2A2A2A] hover:bg-[#333333] text-white text-xs font-semibold transition")">
+                Albums
+            </a>
+            <a href="/Search?q=@encodedQuery&type=playlists"
+               class="@(Model.ActiveFilter == "playlists" ? "px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold transition" : "px-3.5 py-1.5 rounded-full bg-[#2A2A2A] hover:bg-[#333333] text-white text-xs font-semibold transition")">
+                Playlists
+            </a>
+        </div>
+
+        @if (!hasAnyResults)
+        {
+            <div class="py-20 text-center">
+                <h2 class="text-xl font-bold text-white mb-2">No results found for "@Model.Query"</h2>
+                <p class="text-sm text-[#B3B3B3]">Please make sure your words are spelled correctly, or use fewer or different keywords.</p>
+            </div>
+        }
+        else
+        {
+            <div class="space-y-9">
+                @if (Model.ActiveFilter == "all")
+                {
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        @if (Model.TopArtist != null || Model.TopTrack != null)
+                        {
+                            <div class="lg:col-span-5">
+                                <h2 class="text-xl font-bold text-white mb-4">Top result</h2>
+
+                                @if (Model.TopResultType == "artist" && Model.TopArtist != null)
+                                {
+                                    <div class="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#282828] transition">
+                                        <a href="/Media/Artist/@Model.TopArtist.Id" aria-label="@Model.TopArtist.Name" class="absolute inset-0 z-10"></a>
+                                        <img src="@Model.TopArtist.AvatarUrl"
+                                             alt="@Model.TopArtist.Name"
+                                             class="w-24 h-24 rounded-full object-cover shadow-xl mb-4" />
+                                        <p class="text-2xl sm:text-3xl font-black text-white truncate">@Model.TopArtist.Name</p>
+                                        <div class="flex items-center gap-2 mt-2">
+                                            <span class="px-3 py-1 rounded-full bg-black/40 text-xs font-bold text-white">Artist</span>
+                                            @if (!string.IsNullOrWhiteSpace(Model.TopArtist.Genre))
+                                            {
+                                                <span class="text-xs text-[#B3B3B3]">@Model.TopArtist.Genre</span>
+                                            }
+                                        </div>
+                                        @if (Model.Tracks.Any())
+                                        {
+                                            var firstArtistTrackJson = JsonSerializer.Serialize(Model.Tracks.First());
+                                            <button type="button"
+                                                    data-track="@firstArtistTrackJson"
+                                                    data-queue="@allTracksJson"
+                                                @@click.stop="playTrack(JSON.parse($el.dataset.track), JSON.parse($el.dataset.queue))"
+                                                    class="relative z-20 w-12 h-12 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] hover:scale-105 text-black flex items-center justify-center shadow-2xl float-right -mt-10 opacity-0 group-hover:opacity-100 transition">
+                                                <svg class="w-5 h-5 fill-current ml-0.5" viewBox="0 0 16 16">
+                                                    <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                else if (Model.TopTrack != null)
+                                {
+                                    var topTrackJson = JsonSerializer.Serialize(Model.TopTrack);
+                                    <div data-track="@topTrackJson"
+                                         data-queue="@allTracksJson"
+                                        @@click="playTrack(JSON.parse($el.dataset.track), JSON.parse($el.dataset.queue))"
+                                         class="group relative p-5 rounded-xl bg-[#181818] hover:bg-[#282828] transition cursor-pointer">
+                                        <img src="@Model.TopTrack.CoverUrl"
+                                             alt="@Model.TopTrack.Title"
+                                             class="w-24 h-24 rounded-md object-cover shadow-xl mb-4" />
+                                        <p class="text-2xl sm:text-3xl font-black text-white truncate">@Model.TopTrack.Title</p>
+                                        <div class="flex items-center gap-2 mt-2 text-xs text-[#B3B3B3]">
+                                            <span class="px-3 py-1 rounded-full bg-black/40 font-bold text-white">Song</span>
+                                            <span>•</span>
+                                            <a href="/Media/Artist/@Model.TopTrack.ArtistId"
+                                                @@click.stop
+                                               class="font-semibold text-white hover:underline">
+                                                @Model.TopTrack.Artist
+                                            </a>
+                                        </div>
+                                        <button type="button"
+                                                class="w-12 h-12 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] hover:scale-105 text-black flex items-center justify-center shadow-2xl float-right -mt-10 opacity-0 group-hover:opacity-100 transition">
+                                            <svg class="w-5 h-5 fill-current ml-0.5" viewBox="0 0 16 16">
+                                                <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        @if (Model.Tracks.Any())
+                        {
+                            <div class="lg:col-span-7">
+                                <h2 class="text-xl font-bold text-white mb-4">Songs</h2>
+                                <div class="space-y-1">
+                                    @foreach (var track in Model.Tracks.Take(4))
+                                    {
+                                        var trackJson = JsonSerializer.Serialize(track);
+                                        var mins = track.Duration / 60;
+                                        var secs = track.Duration % 60;
+                                        var durationFormatted = $"{mins}:{(secs < 10 ? "0" + secs : secs.ToString())}";
+
+                                        <div x-data="{ liked: @(track.IsLiked ? "true" : "false"), menuOpen: false }"
+                                             data-track="@trackJson"
+                                             data-queue="@allTracksJson"
+                                            @@click="playTrack(JSON.parse($el.dataset.track), JSON.parse($el.dataset.queue))"
+                                             class="group flex items-center justify-between gap-3 px-3 py-2 rounded-md hover:bg-white/10 transition cursor-pointer">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <img src="@track.CoverUrl" alt="@track.Title" class="w-10 h-10 rounded object-cover shrink-0" />
+                                                <div class="min-w-0">
+                                                    <p class="text-sm font-semibold text-white truncate">@track.Title</p>
+                                                    <div class="flex items-center gap-1.5">
+                                                        @if (track.IsExplicit)
+                                                        {
+                                                            <span class="px-1 rounded-[2px] bg-[#B3B3B3] text-black text-[10px] font-bold">E</span>
+                                                        }
+                                                        <a href="/Media/Artist/@track.ArtistId"
+                                                            @@click.stop
+                                                           class="text-xs text-[#B3B3B3] hover:text-white hover:underline truncate">
+                                                            @track.Artist
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex items-center gap-3 text-xs text-[#B3B3B3] relative shrink-0">
+                                                <button type="button"
+                                                    @@click.stop="liked = !liked; toggleLike(@track.Id)"
+                                                        :class="liked ? 'text-[#1ED760] transition' : 'opacity-0 group-hover:opacity-100 hover:text-white transition'">
+                                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16">
+                                                        <path d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z" />
+                                                    </svg>
+                                                </button>
+                                                <span class="tabular-nums">@durationFormatted</span>
+                                                <button type="button"
+                                                    @@click.stop="menuOpen = !menuOpen"
+                                                        class="opacity-0 group-hover:opacity-100 hover:text-white px-1 transition">
+                                                    •••
+                                                </button>
+
+                                                <div x-show="menuOpen"
+                                                     x-cloak
+                                                    @@click.outside="menuOpen = false"
+                                                    @@click.stop
+                                                     class="absolute right-0 top-8 w-52 bg-[#282828] border border-white/10 rounded-md shadow-2xl py-1.5 z-30 text-left text-xs text-white">
+                                                    <button type="button"
+                                                            data-track="@trackJson"
+                                                        @@click="addToQueue(JSON.parse($el.dataset.track)); menuOpen = false"
+                                                            class="w-full px-3 py-2 text-left hover:bg-white/10 transition">
+                                                        Add to queue
+                                                    </button>
+                                                    @if (Model.UserPlaylists.Any())
+                                                    {
+                                                        <div class="border-t border-white/10 my-1"></div>
+                                                        <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-[#B3B3B3]">Add to playlist</p>
+                                                        @foreach (var upl in Model.UserPlaylists)
+                                                        {
+                                                            <button type="button"
+                                                                @@click="fetch('/Library/AddTrackToPlaylist', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: 'playlistId=@upl.Id&trackId=@track.Id' }).then(r => r.json()).then(d => { if (d && d.added) showToast('Added to ' + d.playlistTitle); }); menuOpen = false"
+                                                                    class="w-full px-3 py-1.5 text-left hover:bg-white/10 truncate transition">
+                                                                @upl.Title
+                                                            </button>
+                                                        }
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (Model.ActiveFilter == "songs" && Model.Tracks.Any())
+                {
+                    <div>
+                        <div class="grid grid-cols-12 gap-3 px-4 py-2 border-b border-white/10 text-xs font-semibold text-[#B3B3B3] uppercase tracking-wider">
+                            <div class="col-span-1 text-center">#</div>
+                            <div class="col-span-6">Title</div>
+                            <div class="col-span-3 hidden md:block">Album</div>
+                            <div class="col-span-5 md:col-span-2 text-right">Time</div>
+                        </div>
+                        <div class="divide-y divide-white/[0.03] mt-1">
+                            @{
+                                var songIndex = 1;
+                            }
+                            @foreach (var track in Model.Tracks)
+                            {
+                                var trackJson = JsonSerializer.Serialize(track);
+                                var mins = track.Duration / 60;
+                                var secs = track.Duration % 60;
+                                var durationFormatted = $"{mins}:{(secs < 10 ? "0" + secs : secs.ToString())}";
+
+                                <div x-data="{ liked: @(track.IsLiked ? "true" : "false") }"
+                                     data-track="@trackJson"
+                                     data-queue="@allTracksJson"
+                                    @@click="playTrack(JSON.parse($el.dataset.track), JSON.parse($el.dataset.queue))"
+                                     class="group grid grid-cols-12 gap-3 items-center px-4 py-2.5 rounded-md hover:bg-white/10 transition cursor-pointer">
+                                    <div class="col-span-1 text-center text-sm text-[#B3B3B3]">@songIndex</div>
+                                    <div class="col-span-6 flex items-center gap-3 min-w-0">
+                                        <img src="@track.CoverUrl" alt="@track.Title" class="w-10 h-10 rounded object-cover shrink-0" />
+                                        <div class="min-w-0">
+                                            <p class="text-sm font-semibold text-white truncate">@track.Title</p>
+                                            <a href="/Media/Artist/@track.ArtistId"
+                                                @@click.stop
+                                               class="text-xs text-[#B3B3B3] hover:text-white hover:underline truncate block">
+                                                @track.Artist
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="col-span-3 hidden md:block min-w-0">
+                                        @if (track.AlbumId.HasValue)
+                                        {
+                                            <a href="/Media/Album/@track.AlbumId"
+                                                @@click.stop
+                                               class="text-xs text-[#B3B3B3] hover:text-white hover:underline truncate block">
+                                                @track.Album
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-xs text-[#B3B3B3] truncate block">@track.Album</span>
+                                        }
+                                    </div>
+                                    <div class="col-span-5 md:col-span-2 flex items-center justify-end gap-3 text-xs text-[#B3B3B3]">
+                                        <button type="button"
+                                            @@click.stop="liked = !liked; toggleLike(@track.Id)"
+                                                :class="liked ? 'text-[#1ED760] transition' : 'opacity-0 group-hover:opacity-100 hover:text-white transition'">
+                                            <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16">
+                                                <path d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z" />
+                                            </svg>
+                                        </button>
+                                        <span class="tabular-nums">@durationFormatted</span>
+                                    </div>
+                                </div>
+                                songIndex++;
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if ((Model.ActiveFilter == "all" || Model.ActiveFilter == "artists") && Model.Artists.Any())
+                {
+                    <section>
+                        <h2 class="text-xl font-bold text-white mb-4">Artists</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                            @foreach (var artist in Model.Artists)
+                            {
+                                <a href="/Media/Artist/@artist.Id"
+                                   class="group p-3.5 rounded-lg bg-[#181818] hover:bg-[#282828] transition block">
+                                    <div class="aspect-square rounded-full overflow-hidden mb-3 bg-[#282828] shadow-lg">
+                                        <img src="@artist.AvatarUrl" alt="@artist.Name" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                                    </div>
+                                    <p class="text-sm font-bold text-white truncate">@artist.Name</p>
+                                    <p class="text-xs text-[#B3B3B3] mt-1">Artist</p>
+                                </a>
+                            }
+                        </div>
+                    </section>
+                }
+
+                @if ((Model.ActiveFilter == "all" || Model.ActiveFilter == "albums") && Model.Albums.Any())
+                {
+                    <section>
+                        <h2 class="text-xl font-bold text-white mb-4">Albums</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                            @foreach (var album in Model.Albums)
+                            {
+                                var firstJson = album.FirstTrack != null ? JsonSerializer.Serialize(album.FirstTrack) : "";
+                                <div class="group p-3 rounded-lg bg-[#181818] hover:bg-[#282828] transition relative">
+                                    <a href="/Media/Album/@album.Id" aria-label="@album.Title" class="absolute inset-0 z-10"></a>
+                                    <div class="relative aspect-square rounded-md overflow-hidden mb-3 bg-[#282828] shadow">
+                                        <img src="@album.CoverUrl" alt="@album.Title" class="w-full h-full object-cover" />
+                                        @if (!string.IsNullOrEmpty(firstJson))
+                                        {
+                                            <button type="button"
+                                                    data-track="@firstJson"
+                                                @@click.stop="playTrack(JSON.parse($el.dataset.track))"
+                                                    class="relative z-20 w-10 h-10 rounded-full bg-[#1ED760] text-black flex items-center justify-center shadow-xl float-right -mt-12 mr-2 opacity-0 group-hover:opacity-100 transition">
+                                                <svg class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 16 16">
+                                                    <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    </div>
+                                    <p class="text-sm font-bold text-white truncate">@album.Title</p>
+                                    <p class="text-xs text-[#B3B3B3] mt-1 truncate">@album.ReleaseYear • @album.ArtistName</p>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+
+                @if ((Model.ActiveFilter == "all" || Model.ActiveFilter == "playlists") && Model.Playlists.Any())
+                {
+                    <section>
+                        <h2 class="text-xl font-bold text-white mb-4">Playlists</h2>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                            @foreach (var pl in Model.Playlists)
+                            {
+                                var firstJson = pl.FirstTrack != null ? JsonSerializer.Serialize(pl.FirstTrack) : "";
+                                <div class="group p-3 rounded-lg bg-[#181818] hover:bg-[#282828] transition relative">
+                                    <a href="/Media/Playlist/@pl.Id" aria-label="@pl.Title" class="absolute inset-0 z-10"></a>
+                                    <div class="relative aspect-square rounded-md overflow-hidden mb-3 bg-[#282828] shadow">
+                                        <img src="@pl.CoverUrl" alt="@pl.Title" class="w-full h-full object-cover" />
+                                        @if (!string.IsNullOrEmpty(firstJson))
+                                        {
+                                            <button type="button"
+                                                    data-track="@firstJson"
+                                                @@click.stop="playTrack(JSON.parse($el.dataset.track))"
+                                                    class="relative z-20 w-10 h-10 rounded-full bg-[#1ED760] text-black flex items-center justify-center shadow-xl float-right -mt-12 mr-2 opacity-0 group-hover:opacity-100 transition">
+                                                <svg class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 16 16">
+                                                    <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    </div>
+                                    <p class="text-sm font-bold text-white truncate">@pl.Title</p>
+                                    <p class="text-xs text-[#B3B3B3] mt-1 truncate">By @pl.OwnerName</p>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        }
+    }
+
+    <div class="mt-12">
+        <partial name="_WebPlayerFooter" />
+    </div>
+</div>

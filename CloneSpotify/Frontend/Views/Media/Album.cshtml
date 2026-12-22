@@ -1,0 +1,153 @@
+﻿@using System.Text.Json
+@model CloneSpotify.ViewModels.AlbumDetailViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var queueJson = JsonSerializer.Serialize(Model.Tracks.Select(r => r.Track).ToList());
+    var totalMins = Model.Tracks.Sum(r => r.Track.Duration) / 60;
+    var contextKey = $"album-{Model.Id}";
+}
+
+<div class="min-h-full bg-[#121212]">
+
+    <div class="bg-gradient-to-b from-[#5A3E36] via-[#2C1F1C] to-[#121212] px-6 pt-12 pb-6">
+        <div class="flex flex-col sm:flex-row items-center sm:items-end gap-6">
+            <img src="@Model.CoverUrl"
+                 alt="@Model.Title"
+                 class="w-44 h-44 sm:w-52 sm:h-52 rounded-md object-cover shadow-2xl shrink-0 bg-[#282828]" />
+
+            <div class="text-center sm:text-left min-w-0 flex-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-white/90">@Model.AlbumType</p>
+                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight mt-2 truncate">
+                    @Model.Title
+                </h1>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-white/90 font-semibold mt-4">
+                    <img src="@Model.ArtistAvatarUrl" alt="@Model.ArtistName" class="w-6 h-6 rounded-full object-cover" />
+                    <a href="/Media/Artist/@Model.ArtistId" class="hover:underline font-bold">@Model.ArtistName</a>
+                    <span>•</span>
+                    <span>@Model.ReleaseYear</span>
+                    <span>•</span>
+                    <span>@Model.Tracks.Count @(Model.Tracks.Count == 1 ? "song" : "songs"),</span>
+                    <span class="text-white/70">@totalMins min</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-6 py-5 flex items-center gap-5">
+        @if (Model.Tracks.Any())
+        {
+            <button type="button"
+                    data-queue="@queueJson"
+                @@click="toggleContextPlay('@contextKey', JSON.parse($el.dataset.queue))"
+                    class="w-14 h-14 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] hover:scale-105 text-black flex items-center justify-center shadow-xl transition shrink-0"
+                    title="Play / Pause">
+                <svg x-show="!(isPlaying && currentContextKey === '@contextKey')" class="w-6 h-6 fill-current ml-0.5" viewBox="0 0 16 16">
+                    <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                </svg>
+                <svg x-show="isPlaying && currentContextKey === '@contextKey'" x-cloak class="w-6 h-6 fill-current" viewBox="0 0 16 16">
+                    <path d="M2.7 1a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 .7.7h2.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7H2.7zm8 0a.7.7 0 0 0-.7.7v12.6a.7.7 0 0 0 .7.7h2.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-2.6z" />
+                </svg>
+            </button>
+        }
+    </div>
+
+    <div class="px-6 pb-8">
+        <div class="flex items-center gap-3 px-3 py-2 border-b border-white/10 text-xs font-semibold text-[#B3B3B3] uppercase tracking-wider mb-2">
+            <div class="w-6 text-center shrink-0">#</div>
+            <div class="flex-1 min-w-0">Title</div>
+            <div class="shrink-0 flex items-center justify-end gap-3 pl-2">
+                <span class="w-5"></span>
+                <span class="w-10 text-right">Time</span>
+                <span class="w-6"></span>
+            </div>
+        </div>
+
+        <div class="space-y-1">
+            @foreach (var row in Model.Tracks)
+            {
+                var trackJson = JsonSerializer.Serialize(row.Track);
+                var mins = row.Track.Duration / 60;
+                var secs = row.Track.Duration % 60;
+                var durationFormatted = $"{mins}:{(secs < 10 ? "0" + secs : secs.ToString())}";
+
+                <div x-data="{ liked: @(row.Track.IsLiked ? "true" : "false"), rowMenu: false }"
+                     data-track="@trackJson"
+                     data-queue="@queueJson"
+                    @@click="playTrack(JSON.parse($el.dataset.track), JSON.parse($el.dataset.queue), '@contextKey')"
+                     class="group flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-white/10 transition cursor-pointer">
+
+                    <div class="w-6 text-center text-sm text-[#B3B3B3] shrink-0">
+                        <span :class="currentTrack && currentTrack.id === @row.Track.Id ? 'group-hover:hidden text-[#1ED760] font-bold' : 'group-hover:hidden'">@row.RowNumber</span>
+                        <span class="hidden group-hover:inline-flex items-center justify-center text-white">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16">
+                                <path d="M3 1.713a.7.7 0 0 1 1.05-.607l10.89 6.288a.7.7 0 0 1 0 1.212L4.05 14.894A.7.7 0 0 1 3 14.288V1.713z" />
+                            </svg>
+                        </span>
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <p :class="currentTrack && currentTrack.id === @row.Track.Id ? 'text-sm font-semibold truncate text-[#1ED760]' : 'text-sm font-semibold truncate text-white'">@row.Track.Title</p>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            @if (row.Track.IsExplicit)
+                            {
+                                <span class="px-1 rounded-[2px] bg-[#B3B3B3] text-black text-[10px] font-bold shrink-0">E</span>
+                            }
+                            <a href="/Media/Artist/@row.Track.ArtistId"
+                                @@click.stop
+                               class="text-xs text-[#B3B3B3] hover:text-white hover:underline truncate">
+                                @row.Track.Artist
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="shrink-0 flex items-center justify-end gap-3 pl-2 text-xs text-[#B3B3B3] relative">
+                        <button type="button"
+                            @@click.stop="liked = !liked; toggleLike(@row.Track.Id)"
+                                :class="liked ? 'w-5 h-5 flex items-center justify-center text-[#1ED760] transition' : 'w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:text-white transition'">
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16">
+                                <path d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z" />
+                            </svg>
+                        </button>
+
+                        <span class="w-10 text-right tabular-nums">@durationFormatted</span>
+
+                        <button type="button"
+                            @@click.stop="rowMenu = !rowMenu"
+                                class="w-6 text-center opacity-0 group-hover:opacity-100 hover:text-white transition">
+                            •••
+                        </button>
+
+                        <div x-show="rowMenu"
+                             x-cloak
+                            @@click.outside="rowMenu = false"
+                            @@click.stop
+                             class="absolute right-0 top-8 w-52 bg-[#282828] border border-white/10 rounded-md shadow-2xl py-1.5 z-30 text-left text-xs text-white">
+                            <button type="button"
+                                    data-track="@trackJson"
+                                @@click="addToQueue(JSON.parse($el.dataset.track)); rowMenu = false"
+                                    class="w-full px-3 py-2 text-left hover:bg-white/10 transition">
+                                Add to queue
+                            </button>
+
+                            @if (Model.UserPlaylists.Any())
+                            {
+                                <div class="border-t border-white/10 my-1"></div>
+                                <p class="px-3 py-1 text-[10px] uppercase tracking-wider text-[#B3B3B3]">Add to playlist</p>
+                                @foreach (var upl in Model.UserPlaylists)
+                                {
+                                    <button type="button"
+                                        @@click="addTrackToPlaylist(@upl.Id, @row.Track.Id); rowMenu = false"
+                                            class="w-full px-3 py-1.5 text-left hover:bg-white/10 truncate transition">
+                                        @upl.Title
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <partial name="_WebPlayerFooter" />
+</div>

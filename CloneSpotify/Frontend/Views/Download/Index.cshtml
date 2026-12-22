@@ -1,0 +1,132 @@
+﻿@model CloneSpotify.ViewModels.DownloadPageViewModel
+@{
+    ViewData["Title"] = "Download Spotify";
+    var primaryPlatformId = Model.DetectedOs.ToLowerInvariant() switch
+    {
+        "macos" => "macos",
+        "linux" => "linux",
+        "ios" => "mobile",
+        "android" => "mobile",
+        _ => "windows"
+    };
+}
+
+<div class="min-h-full bg-[#121212]">
+
+    <section class="bg-gradient-to-b from-[#19E68C] via-[#158854] to-[#121212] px-6 pt-14 pb-12 text-center">
+        <div class="max-w-3xl mx-auto space-y-6">
+            <div class="mx-auto w-44 h-28 rounded-xl bg-[#121212] border-2 border-white/20 shadow-2xl flex flex-col justify-between p-3">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F]"></span>
+                </div>
+                <div class="flex items-center justify-center">
+                    <span class="w-10 h-10 rounded-full bg-[#1ED760] text-black flex items-center justify-center shadow-lg">
+                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="h-1.5 w-24 mx-auto rounded-full bg-white/20"></div>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-black text-white tracking-tight">
+                Download Spotify
+            </h1>
+            <p class="text-base sm:text-lg text-white/90 font-medium max-w-xl mx-auto">
+                Play millions of songs and podcasts on your device. Detected platform: <span class="font-bold underline">@Model.DetectedOs</span>.
+            </p>
+
+            <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <a href="/Download/Installer?platform=@primaryPlatformId"
+                   hx-boost="false"
+                   class="px-8 py-3.5 rounded-full bg-white hover:scale-105 text-black text-sm font-extrabold shadow-xl transition">
+                    Download for @Model.DetectedOs
+                </a>
+                <a href="#all-platforms"
+                   class="px-6 py-3.5 rounded-full bg-black/40 hover:bg-black/60 text-white text-sm font-bold transition">
+                    View all platforms
+                </a>
+            </div>
+
+            <p class="text-xs text-white/75">
+                Version @Model.AppVersion • Free to download
+            </p>
+        </div>
+    </section>
+
+    <section id="all-platforms" class="px-6 py-10 max-w-6xl mx-auto space-y-6">
+        <div>
+            <h2 class="text-2xl font-bold text-white">Choose your platform</h2>
+            <p class="text-sm text-[#B3B3B3] mt-1">
+                Install the native Spotify client on desktop, mobile, or tablet.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            @foreach (var platform in Model.Platforms)
+            {
+                var isRecommended = platform.Id == primaryPlatformId;
+                <div class="@(isRecommended ? "p-6 rounded-xl bg-[#181818] border border-[#1ED760]/60 flex flex-col justify-between gap-5" : "p-6 rounded-xl bg-[#181818] border border-white/10 flex flex-col justify-between gap-5")">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-white">
+                                @platform.Badge
+                            </span>
+                            @if (isRecommended)
+                            {
+                                <span class="px-2.5 py-0.5 rounded-full bg-[#1ED760]/20 text-[#1ED760] text-[11px] font-bold">
+                                    Recommended for you
+                                </span>
+                            }
+                        </div>
+
+                        <h3 class="text-2xl font-extrabold text-white">@platform.Name</h3>
+                        <p class="text-sm text-[#B3B3B3] leading-relaxed">@platform.Description</p>
+                    </div>
+
+                    <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="text-xs text-[#B3B3B3] space-y-0.5">
+                            <p><span class="text-white font-semibold">Requirements:</span> @platform.Requirements</p>
+                            <p><span class="text-white font-semibold">Package:</span> @platform.FileName (@platform.FileSize)</p>
+                        </div>
+
+                        <a href="/Download/Installer?platform=@platform.Id"
+                           hx-boost="false"
+                           class="px-5 py-2.5 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] hover:scale-105 text-black text-xs font-bold transition shrink-0 text-center">
+                            Download
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="px-6 py-10 bg-[#181818]/60 border-t border-white/10">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left">
+            <div class="space-y-2">
+                <h3 class="text-lg font-bold text-white">Seamless Spotify Connect</h3>
+                <p class="text-xs text-[#B3B3B3] leading-relaxed">
+                    Control playback across your desktop, phone, smart speakers, and TV without losing your place in the queue.
+                </p>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-lg font-bold text-white">Offline listening</h3>
+                <p class="text-xs text-[#B3B3B3] leading-relaxed">
+                    Save your favorite albums and playlists locally so your music keeps playing even without an internet connection.
+                </p>
+            </div>
+            <div class="space-y-2">
+                <h3 class="text-lg font-bold text-white">High-quality audio</h3>
+                <p class="text-xs text-[#B3B3B3] leading-relaxed">
+                    Stream crisp 320 kbps audio with customizable equalizer presets and gapless playback.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <div class="mt-8">
+        <partial name="_WebPlayerFooter" />
+    </div>
+</div>

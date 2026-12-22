@@ -1,0 +1,252 @@
+﻿<aside x-show="showRightPanel"
+       x-cloak
+       class="fixed xl:static top-[64px] bottom-[88px] right-2 xl:top-auto xl:bottom-auto xl:right-auto z-40 xl:z-auto w-[330px] max-w-[92vw] xl:w-[320px] 2xl:w-[360px] bg-[#121212] border border-white/10 xl:border-0 rounded-lg flex flex-col shrink-0 overflow-hidden shadow-2xl xl:shadow-none">
+    <div class="px-3 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0 border-b border-white/5">
+        <div class="flex items-center gap-1 min-w-0">
+            <button type="button"
+                @@click="rightPanelMode = 'nowPlaying'"
+                    x-bind:class="'px-2.5 py-1 rounded-full text-xs font-bold transition ' + (rightPanelMode === 'nowPlaying' ? 'bg-white text-black' : 'bg-[#1F1F1F] text-[#B3B3B3] hover:text-white')">
+                Now
+            </button>
+            <button type="button"
+                @@click="openMixPanel()"
+                    x-bind:class="'px-2.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 ' + (rightPanelMode === 'mix' ? 'bg-[#1ED760] text-black' : 'bg-[#1F1F1F] text-[#B3B3B3] hover:text-white')">
+                <span>Mix</span>
+                <span x-show="mixTracks.length > 0"
+                      x-cloak
+                      x-text="mixTracks.length"
+                      class="text-[10px] opacity-80"></span>
+            </button>
+            <button type="button"
+                @@click="rightPanelMode = 'queue'"
+                    x-bind:class="'px-2.5 py-1 rounded-full text-xs font-bold transition flex items-center gap-1 ' + (rightPanelMode === 'queue' ? 'bg-white text-black' : 'bg-[#1F1F1F] text-[#B3B3B3] hover:text-white')">
+                <span>Queue</span>
+                <span x-show="getUpNextCount() > 0"
+                      x-cloak
+                      x-text="getUpNextCount()"
+                      class="text-[10px] opacity-80"></span>
+            </button>
+        </div>
+
+        <button type="button"
+            @@click="showRightPanel = false"
+                class="w-7 h-7 rounded-full hover:bg-[#1F1F1F] flex items-center justify-center text-[#B3B3B3] hover:text-white transition shrink-0"
+                title="Close">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <div x-show="rightPanelMode === 'nowPlaying' && currentTrack" class="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <div class="aspect-square w-full rounded-lg overflow-hidden bg-[#1F1F1F] shadow-lg">
+            <img :src="currentTrack ? currentTrack.coverUrl : ''" class="w-full h-full object-cover" alt="" />
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <a :href="currentTrack && currentTrack.albumId ? '/Media/Album/' + currentTrack.albumId : '#'"
+                   class="text-xl font-bold text-white hover:underline block truncate"
+                   x-text="currentTrack ? currentTrack.title : ''"></a>
+                <a :href="currentTrack && currentTrack.artistId ? '/Media/Artist/' + currentTrack.artistId : '#'"
+                   class="text-sm text-[#B3B3B3] hover:underline block truncate"
+                   x-text="currentTrack ? currentTrack.artist : ''"></a>
+            </div>
+            <button type="button"
+                @@click="if (currentTrack) toggleLike(currentTrack.localId > 0 ? currentTrack.localId : currentTrack.id)"
+                    class="shrink-0 hover:scale-110 transition"
+                    :title="currentTrack && currentTrack.isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'">
+                <template x-if="currentTrack && currentTrack.isLiked">
+                    <span class="w-6 h-6 rounded-full bg-[#1ED760] text-black flex items-center justify-center">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.75.75 0 0 1 1.06-1.06L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0z" /></svg>
+                    </span>
+                </template>
+                <template x-if="!currentTrack || !currentTrack.isLiked">
+                    <span class="w-6 h-6 rounded-full border border-[#B3B3B3] hover:border-white text-[#B3B3B3] hover:text-white flex items-center justify-center">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                    </span>
+                </template>
+            </button>
+        </div>
+
+        <div class="bg-gradient-to-br from-[#1ED760]/20 via-[#1F1F1F] to-[#1F1F1F] border border-[#1ED760]/20 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#1ED760]">Auto-Mix Playlist</p>
+                    <p class="text-sm font-bold text-white truncate" x-text="mixTitle || (currentTrack ? currentTrack.title + ' Mix' : 'Mix')"></p>
+                    <p class="text-[11px] text-[#B3B3B3] truncate" x-text="isLoadingMix ? 'Building up to 50 similar tracks…' : ((mixSubtitle || 'Similar genre') + (mixTracks.length > 0 ? ' • ' + mixTracks.length + ' songs' : ''))"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button"
+                    @@click="playCurrentMix(false)"
+                        class="px-3 py-1.5 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] text-black text-xs font-bold transition">
+                    Play Mix
+                </button>
+                <button type="button"
+                    @@click="openMixPanel()"
+                        class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition">
+                    Open list
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-[#1F1F1F] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">Lyrics preview</span>
+                <button type="button"
+                    @@click="showFullLyrics = true"
+                        class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">
+                    Show lyrics
+                </button>
+            </div>
+            <p class="text-sm font-semibold text-white/90 leading-relaxed line-clamp-4 whitespace-pre-line"
+               x-text="currentTrack && currentTrack.lyrics ? currentTrack.lyrics : 'No lyrics available for this song.'"></p>
+        </div>
+
+        <div class="bg-[#1F1F1F] rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-white">Credits</span>
+                <span class="text-xs font-bold text-[#B3B3B3]">Main</span>
+            </div>
+            <p class="text-sm font-semibold text-white" x-text="currentTrack ? currentTrack.artist : ''"></p>
+            <p class="text-xs text-[#B3B3B3] leading-relaxed" x-text="currentTrack && currentTrack.credits ? currentTrack.credits : 'Main Artist, Composer'"></p>
+        </div>
+    </div>
+
+    <div x-show="rightPanelMode === 'nowPlaying' && !currentTrack" class="flex-1 flex flex-col items-center justify-center px-6 text-center text-[#B3B3B3]">
+        <div class="w-16 h-16 rounded-full bg-[#1F1F1F] flex items-center justify-center mb-3">
+            <svg class="w-7 h-7 fill-current" viewBox="0 0 16 16">
+                <path d="M10 2v9.5a2.75 2.75 0 1 1-1.5-2.45V4.41L5 5.29v7.21a2.75 2.75 0 1 1-1.5-2.45V3.5a.75.75 0 0 1 .57-.73l5-1.25A.75.75 0 0 1 10 2z" />
+            </svg>
+        </div>
+        <p class="text-sm font-bold text-white mb-1">Nothing playing yet</p>
+        <p class="text-xs">Select any track to start continuous playback with an automatic 50-song Mix.</p>
+    </div>
+
+    <div x-show="rightPanelMode === 'mix'" x-cloak class="flex-1 flex flex-col min-h-0">
+        <div class="p-4 bg-gradient-to-b from-[#1ED760]/25 to-[#121212] shrink-0 space-y-3">
+            <div class="flex items-center gap-3">
+                <img x-show="currentTrack && currentTrack.coverUrl"
+                     :src="currentTrack ? currentTrack.coverUrl : ''"
+                     class="w-14 h-14 rounded-md object-cover bg-[#282828] shadow-lg shrink-0"
+                     alt="" />
+                <div class="min-w-0 flex-1">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#1ED760]">Auto-Generated Mix</p>
+                    <h3 class="text-base font-extrabold text-white truncate" x-text="mixTitle || 'Pick a track for Mix'"></h3>
+                    <p class="text-xs text-[#B3B3B3] truncate" x-text="isLoadingMix ? 'Finding similar tracks…' : ((mixSubtitle || 'Same genre radio') + (mixTracks.length > 0 ? ' • ' + mixTracks.length + ' songs' : ''))"></p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5" x-show="mixGenres.length > 0">
+                <template x-for="(g, gi) in mixGenres" :key="'g-' + gi">
+                    <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-white" x-text="g"></span>
+                </template>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button"
+                    @@click="playCurrentMix(false)"
+                        x-bind:disabled="mixTracks.length === 0"
+                        class="px-3.5 py-1.5 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] disabled:opacity-40 text-black text-xs font-bold transition">
+                    Play Mix
+                </button>
+                <button type="button"
+                    @@click="playCurrentMix(true)"
+                        x-bind:disabled="mixTracks.length < 2"
+                        class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white text-xs font-bold transition">
+                    Shuffle
+                </button>
+                <button type="button"
+                    @@click="refreshCurrentMix()"
+                        x-bind:disabled="!currentTrack || isLoadingMix"
+                        class="ml-auto px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white text-xs font-semibold transition"
+                        title="Generate fresh 50 tracks">
+                    ↻
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
+            <div x-show="isLoadingMix && mixTracks.length === 0" class="py-10 flex flex-col items-center justify-center gap-2 text-[#B3B3B3]">
+                <svg class="w-6 h-6 animate-spin text-[#1ED760]" viewBox="0 0 24 24" fill="none">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span class="text-xs">Building genre Mix (up to 50 songs)…</span>
+            </div>
+
+            <p x-show="!isLoadingMix && mixTracks.length === 0" class="text-xs text-[#B3B3B3] text-center px-4 py-8">
+                Start playing any song and we'll automatically create a Mix of up to 50 similar tracks.
+            </p>
+
+            <template x-for="(item, idx) in mixTracks" :key="(item._uid || String(item.id)) + '-mix-' + idx">
+                <div class="group flex items-center gap-2.5 p-2 rounded-md hover:bg-[#1F1F1F] transition cursor-pointer"
+                    @@click="playMixAt(idx)">
+                    <span class="w-5 text-center text-[11px] text-[#B3B3B3] tabular-nums shrink-0" x-text="idx + 1"></span>
+                    <img :src="item.coverUrl" class="w-9 h-9 rounded object-cover bg-[#282828] shrink-0" alt="" loading="lazy" />
+                    <div class="min-w-0 flex-1">
+                        <p x-bind:class="'text-xs font-semibold truncate ' + (currentTrack && String(item._uid) === String(currentTrack._uid) ? 'text-[#1ED760]' : 'text-white')"
+                           x-text="item.title"></p>
+                        <p class="text-[11px] text-[#B3B3B3] truncate" x-text="item.artist"></p>
+                    </div>
+                    <span class="text-[10px] text-[#B3B3B3] tabular-nums shrink-0" x-text="formatTime(item.duration)"></span>
+                    <button type="button"
+                        @@click.stop="addToQueue(item)"
+                            class="w-6 h-6 rounded-full hover:bg-white/15 text-[#B3B3B3] hover:text-white flex items-center justify-center text-sm shrink-0 opacity-0 group-hover:opacity-100 transition"
+                            title="Add to queue">
+                        +
+                    </button>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <div x-show="rightPanelMode === 'queue'" x-cloak class="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+        <div x-show="currentTrack">
+            <p class="text-xs font-bold text-[#B3B3B3] uppercase tracking-wider mb-2">Now playing</p>
+            <div class="flex items-center gap-3 p-2 rounded-md bg-[#1F1F1F]">
+                <img :src="currentTrack ? currentTrack.coverUrl : ''" class="w-10 h-10 rounded object-cover" alt="" />
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-[#1ED760] truncate" x-text="currentTrack ? currentTrack.title : ''"></p>
+                    <p class="text-xs text-[#B3B3B3] truncate" x-text="currentTrack ? currentTrack.artist : ''"></p>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold text-[#B3B3B3] uppercase tracking-wider">Next in queue</p>
+                <span x-show="getUpNextCount() > 0"
+                      x-text="getUpNextCount() + ' up next'"
+                      class="text-[10px] font-semibold text-[#1ED760]"></span>
+            </div>
+
+            <div class="space-y-1">
+                <template x-for="(item, idx) in getUpNextQueue()" :key="(item._uid || String(item.id)) + '-q-' + idx">
+                    <button type="button"
+                        @@click="playFromQueue(queueIndex + 1 + idx)"
+                            class="w-full flex items-center gap-3 p-2 rounded-md hover:bg-[#1F1F1F] text-left transition">
+                        <img :src="item.coverUrl" class="w-10 h-10 rounded object-cover bg-[#282828] shrink-0" alt="" loading="lazy" />
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold text-white truncate" x-text="item.title"></p>
+                            <p class="text-xs text-[#B3B3B3] truncate" x-text="item.artist"></p>
+                        </div>
+                        <span class="text-[10px] text-[#B3B3B3] tabular-nums shrink-0" x-text="formatTime(item.duration)"></span>
+                    </button>
+                </template>
+
+                <div x-show="getUpNextCount() === 0" class="px-2 py-4 text-center space-y-2">
+                    <p class="text-xs text-[#B3B3B3]">
+                        <span x-show="isLoadingMix">Loading similar Mix tracks…</span>
+                        <span x-show="!isLoadingMix">Queue is empty — autoplay will generate a Mix automatically.</span>
+                    </p>
+                    <button type="button"
+                            x-show="currentTrack && !isLoadingMix"
+                        @@click="ensureMixForCurrentTrack(currentTrack, true)"
+                            class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition">
+                        Fill with Mix
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>

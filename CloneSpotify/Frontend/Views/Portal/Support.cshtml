@@ -1,0 +1,118 @@
+﻿@model CloneSpotify.ViewModels.SupportPortalViewModel
+@{
+    Layout = "_PortalLayout";
+    ViewData["Title"] = "Spotify Support";
+}
+
+<div class="bg-[#121212] text-white min-h-screen">
+
+    <section class="bg-gradient-to-b from-[#1A5D38] via-[#153927] to-[#121212] px-6 py-14">
+        <div class="max-w-3xl mx-auto space-y-6">
+            <a href="/" class="inline-flex items-center gap-2 text-xs font-bold text-white/80 hover:text-white transition">
+                ← Back to Web Player
+            </a>
+
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-white/75">Spotify Support</p>
+                <h1 class="text-4xl sm:text-5xl font-black tracking-tight mt-2">
+                    How can we help you?
+                </h1>
+            </div>
+
+            <form method="get" action="/Portal/Support" class="relative">
+                <input type="hidden" name="category" value="@Model.SelectedCategory" />
+                <input type="text"
+                       name="q"
+                       value="@Model.SearchQuery"
+                       placeholder="Search help articles, plans, or account issues..."
+                       class="w-full h-12 pl-4 pr-24 rounded-lg bg-white text-black text-sm font-medium placeholder-gray-500 focus:outline-none shadow-xl" />
+                <button type="submit"
+                        class="absolute right-2 top-1.5 px-4 py-2 rounded-md bg-[#121212] hover:bg-black text-white text-xs font-bold transition">
+                    Search
+                </button>
+            </form>
+
+            <div class="flex flex-wrap gap-2">
+                @foreach (var cat in Model.Categories)
+                {
+                    var active = string.Equals(Model.SelectedCategory, cat, StringComparison.OrdinalIgnoreCase);
+                    <a href="/Portal/Support?category=@Uri.EscapeDataString(cat)&q=@Uri.EscapeDataString(Model.SearchQuery)"
+                       class="@(active ? "px-3.5 py-1.5 rounded-full bg-white text-black text-xs font-bold transition" : "px-3.5 py-1.5 rounded-full bg-black/35 hover:bg-black/55 text-white text-xs font-semibold transition")">
+                        @cat
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="px-6 py-10 max-w-3xl mx-auto space-y-8">
+        <div class="flex items-center justify-between">
+            <h2 class="text-2xl font-bold">
+                @(string.IsNullOrWhiteSpace(Model.SearchQuery) ? "Quick help" : $"Results for \"{Model.SearchQuery}\"")
+            </h2>
+            @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.SelectedCategory != "All")
+            {
+                <a href="/Portal/Support" class="text-xs font-bold text-[#1ED760] hover:underline">
+                    Reset filters
+                </a>
+            }
+        </div>
+
+        @if (Model.Faqs.Any())
+        {
+            <div class="space-y-3">
+                @foreach (var faq in Model.Faqs)
+                {
+                    <div x-data="{ open: @(faq.IsFeatured ? "true" : "false") }"
+                         class="rounded-xl bg-[#181818] border border-white/10 overflow-hidden">
+                        <button type="button"
+                            @@click="open = !open"
+                                class="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/5 transition">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#1ED760]">@faq.Category</span>
+                                <p class="text-base font-bold text-white mt-0.5">@faq.Question</p>
+                            </div>
+                            <span x-text="open ? '−' : '+'" class="text-xl font-bold text-[#B3B3B3] shrink-0"></span>
+                        </button>
+
+                        <div x-show="open"
+                             x-cloak
+                             class="px-5 pb-4 pt-1 text-sm text-[#B3B3B3] leading-relaxed border-t border-white/5">
+                            @faq.Answer
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="p-10 rounded-xl bg-[#181818] text-center space-y-3">
+                <p class="text-lg font-bold text-white">No matching help articles found</p>
+                <p class="text-xs text-[#B3B3B3]">Try another keyword or browse all support categories.</p>
+                <a href="/Portal/Support"
+                   class="inline-block px-5 py-2 rounded-full bg-white text-black text-xs font-bold">
+                    View all topics
+                </a>
+            </div>
+        }
+
+        <div class="p-6 rounded-xl bg-[#181818] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h3 class="text-lg font-bold text-white">Need to manage your account directly?</h3>
+                <p class="text-xs text-[#B3B3B3] mt-1">
+                    Update your profile details, review your subscription plan, or download the desktop client.
+                </p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <a href="/Account/Manage"
+                   class="px-4 py-2 rounded-full bg-[#1ED760] hover:bg-[#1FDF64] text-black text-xs font-bold transition">
+                    Account Overview
+                </a>
+                <a href="/Download"
+                   class="px-4 py-2 rounded-full border border-white/30 hover:border-white text-white text-xs font-bold transition">
+                    Download App
+                </a>
+            </div>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,170 @@
+﻿@model CloneSpotify.ViewModels.PremiumPortalViewModel
+@{
+    Layout = "_PortalLayout";
+    ViewData["Title"] = "Spotify Premium";
+}
+
+<div class="bg-[#121212] text-white min-h-screen">
+
+    <section class="bg-gradient-to-b from-[#3E2457] via-[#221630] to-[#121212] px-6 py-16">
+        <div class="max-w-5xl mx-auto space-y-6">
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="/" class="inline-flex items-center gap-2 text-xs font-bold text-white/80 hover:text-white transition">
+                    ← Back to Web Player
+                </a>
+                @if (Model.IsAuthenticated)
+                {
+                    <span class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-[#1ED760]">
+                        Current plan: @Model.CurrentPlan
+                    </span>
+                }
+            </div>
+
+            <h1 class="text-4xl sm:text-6xl font-black tracking-tight max-w-3xl leading-tight">
+                Listen without limits. Try 1 month of Premium Individual for $0.
+            </h1>
+            <p class="text-base sm:text-lg text-white/85 max-w-2xl">
+                Only $11.99/month after. Cancel anytime. Enjoy ad-free music, offline playback, and full queue control.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+                <a href="#plans"
+                   class="px-7 py-3.5 rounded-full bg-[#FFD2D7] hover:scale-105 text-black text-sm font-extrabold transition">
+                    View all plans
+                </a>
+                @if (Model.IsAuthenticated && Model.CurrentPlan != "Spotify Free")
+                {
+                    <form method="post" action="/Portal/UpgradePlan">
+                        <input type="hidden" name="planName" value="Spotify Free" />
+                        <button type="submit"
+                                class="px-6 py-3.5 rounded-full border border-white/40 hover:border-white text-white text-sm font-bold transition">
+                            Switch back to Free
+                        </button>
+                    </form>
+                }
+            </div>
+
+            @if (TempData["PremiumStatus"] is string statusMsg)
+            {
+                <div class="p-4 rounded-xl bg-[#1ED760]/15 border border-[#1ED760]/40 text-sm font-bold text-[#1ED760]">
+                    @statusMsg
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="px-6 py-12 max-w-4xl mx-auto">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black">Experience the difference</h2>
+            <p class="text-sm text-[#B3B3B3] mt-2">Go Premium and enjoy full control of your listening.</p>
+        </div>
+
+        <div class="rounded-xl bg-[#181818] border border-white/10 overflow-hidden">
+            <div class="grid grid-cols-3 px-6 py-4 border-b border-white/10 text-xs font-bold uppercase tracking-wider text-[#B3B3B3]">
+                <div>What you'll get</div>
+                <div class="text-center">Spotify Free</div>
+                <div class="text-center text-white">Spotify Premium</div>
+            </div>
+
+            <div class="divide-y divide-white/10 text-sm">
+                <div class="grid grid-cols-3 px-6 py-4 items-center">
+                    <div class="text-white/90">Ad-free music listening</div>
+                    <div class="text-center text-[#B3B3B3]">—</div>
+                    <div class="text-center text-[#1ED760] font-bold">✓</div>
+                </div>
+                <div class="grid grid-cols-3 px-6 py-4 items-center">
+                    <div class="text-white/90">Download to listen offline</div>
+                    <div class="text-center text-[#B3B3B3]">—</div>
+                    <div class="text-center text-[#1ED760] font-bold">✓</div>
+                </div>
+                <div class="grid grid-cols-3 px-6 py-4 items-center">
+                    <div class="text-white/90">Play songs in any order</div>
+                    <div class="text-center text-[#B3B3B3]">Limited</div>
+                    <div class="text-center text-[#1ED760] font-bold">✓</div>
+                </div>
+                <div class="grid grid-cols-3 px-6 py-4 items-center">
+                    <div class="text-white/90">High audio quality (320 kbps)</div>
+                    <div class="text-center text-[#B3B3B3]">—</div>
+                    <div class="text-center text-[#1ED760] font-bold">✓</div>
+                </div>
+                <div class="grid grid-cols-3 px-6 py-4 items-center">
+                    <div class="text-white/90">Organize listening queue</div>
+                    <div class="text-center text-[#B3B3B3]">Basic</div>
+                    <div class="text-center text-[#1ED760] font-bold">✓</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="plans" class="px-6 py-12 max-w-6xl mx-auto">
+        <div class="text-center mb-10">
+            <h2 class="text-3xl sm:text-4xl font-black">Affordable plans for any situation</h2>
+            <p class="text-sm text-[#B3B3B3] mt-2">
+                Choose a Premium plan and listen to ad-free music without limits on your phone, speaker, and other devices.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            @foreach (var plan in Model.Plans)
+            {
+                var isCurrent = string.Equals(Model.CurrentPlan, plan.Name, StringComparison.OrdinalIgnoreCase);
+                <div class="rounded-xl bg-[#181818] border border-white/10 p-5 flex flex-col justify-between gap-6">
+                    <div class="space-y-4">
+                        <span style="background-color: @plan.AccentColor;"
+                              class="inline-block px-3 py-1 rounded text-xs font-extrabold text-black">
+                            @plan.Badge
+                        </span>
+
+                        <div>
+                            <h3 style="color: @plan.AccentColor;" class="text-2xl font-black">
+                                @plan.Name
+                            </h3>
+                            <p class="text-sm font-bold text-white mt-1">@plan.PriceLabel</p>
+                            <p class="text-xs text-[#B3B3B3]">@plan.SubPriceLabel</p>
+                        </div>
+
+                        <div class="border-t border-white/10 pt-4">
+                            <ul class="space-y-2 text-xs text-white/90">
+                                @foreach (var feat in plan.Features)
+                                {
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-[#1ED760] font-bold">•</span>
+                                        <span>@feat</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        @if (isCurrent)
+                        {
+                            <div class="w-full py-3 rounded-full bg-white/15 text-center text-xs font-extrabold text-[#1ED760]">
+                                Current Plan
+                            </div>
+                        }
+                        else if (Model.IsAuthenticated)
+                        {
+                            <form method="post" action="/Portal/UpgradePlan">
+                                <input type="hidden" name="planName" value="@plan.Name" />
+                                <button type="submit"
+                                        style="background-color: @plan.AccentColor;"
+                                        class="w-full py-3 rounded-full hover:scale-[1.02] text-black text-xs font-extrabold transition">
+                                    Get @plan.Name
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a href="/Account/Login"
+                               style="background-color: @plan.AccentColor;"
+                               class="block w-full py-3 rounded-full hover:scale-[1.02] text-center text-black text-xs font-extrabold transition">
+                                Log in to get started
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+</div>
